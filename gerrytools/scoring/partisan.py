@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from functools import cache
 from typing import Iterable, Tuple
 
@@ -11,13 +12,7 @@ from .types import DistrictWideScoreValue, Numeric, PlanWideScoreValue, ScoreVal
 def _election_results(part: Partition, election_cols: Tuple[str], party: str):
     return np.array(
         [
-            np.array(
-                [
-                    part[e].percent(party, d)
-                    for d in sorted(part.parts.keys())
-                    if d != -1
-                ]
-            )
+            np.array([part[e].percent(party, d) for d in sorted(part.parts.keys()) if d != -1])
             for e in election_cols
         ]
     )
@@ -35,22 +30,18 @@ def _competitive_contests(
     points_within: float = 0.03,
 ) -> PlanWideScoreValue:
     results = _election_results(part, tuple(election_cols), party)
-    return int(
-        np.logical_and(
-            results > 0.5 - points_within, results < 0.5 + points_within
-        ).sum()
-    )
+    return int(np.logical_and(results > 0.5 - points_within, results < 0.5 + points_within).sum())
 
 
 def _swing_districts(
-    part: Partition, election_cols: Iterable[str], party: str
+    part: Partition, election_cols: Sequence[str], party: str
 ) -> PlanWideScoreValue:
     stability = _election_stability(part, tuple(election_cols), party)
     return int(np.logical_and(stability != 0, stability != len(election_cols)).sum())
 
 
 def _party_districts(
-    part: Partition, election_cols: Iterable[str], party: str
+    part: Partition, election_cols: Sequence[str], party: str
 ) -> PlanWideScoreValue:
     stability = _election_stability(part, tuple(election_cols), party)
     return int((stability == len(election_cols)).sum())
@@ -82,8 +73,7 @@ def _seats(
     part: Partition, election_cols: Iterable[str], party: str, mean: bool = False
 ) -> ScoreValue:
     result = {
-        e: sum([part[e].won(party, d) for d in part.parts.keys() if d != -1])
-        for e in election_cols
+        e: sum([part[e].won(party, d) for d in part.parts.keys() if d != -1]) for e in election_cols
     }
     return float(np.mean(list(result.values()))) if mean else result
 
@@ -91,10 +81,7 @@ def _seats(
 def _responsive_proportionality(
     part: Partition, election_cols: Iterable[str], party: str
 ) -> PlanWideScoreValue:
-    result = [
-        (part[e].seats(party) / len(part)) - (part[e].percent(party))
-        for e in election_cols
-    ]
+    result = [(part[e].seats(party) / len(part)) - (part[e].percent(party)) for e in election_cols]
     return float(np.mean(result))
 
 
@@ -102,8 +89,7 @@ def _stable_proportionality(
     part: Partition, election_cols: Iterable[str], party: str
 ) -> PlanWideScoreValue:
     result = [
-        abs((part[e].seats(party) / len(part)) - part[e].percent(party))
-        for e in election_cols
+        abs((part[e].seats(party) / len(part)) - part[e].percent(party)) for e in election_cols
     ]
     return float(np.mean(result))
 
@@ -126,23 +112,17 @@ def _simplified_efficiency_gap(
     return float(np.mean(list(result.values()))) if mean else result
 
 
-def _mean_median(
-    part: Partition, election_cols: Iterable[str], mean: bool = False
-) -> ScoreValue:
+def _mean_median(part: Partition, election_cols: Iterable[str], mean: bool = False) -> ScoreValue:
     result = {e: part[e].mean_median() for e in election_cols}
     return float(np.mean(list(result.values()))) if mean else result
 
 
-def _partisan_bias(
-    part: Partition, election_cols: Iterable[str], mean: bool = False
-) -> ScoreValue:
+def _partisan_bias(part: Partition, election_cols: Iterable[str], mean: bool = False) -> ScoreValue:
     result = {e: part[e].partisan_bias() for e in election_cols}
     return float(np.mean(list(result.values()))) if mean else result
 
 
-def _partisan_gini(
-    part: Partition, election_cols: Iterable[str], mean: bool = False
-) -> ScoreValue:
+def _partisan_gini(part: Partition, election_cols: Iterable[str], mean: bool = False) -> ScoreValue:
     result = {e: part[e].partisan_gini() for e in election_cols}
     return float(np.mean(list(result.values()))) if mean else result
 
@@ -166,8 +146,5 @@ def _eguia(
     totpop_col: str,
     mean: bool = False,
 ) -> ScoreValue:
-    result = {
-        e: _eguia_election(part, e, party, county_part, totpop_col)
-        for e in election_cols
-    }
+    result = {e: _eguia_election(part, e, party, county_part, totpop_col) for e in election_cols}
     return float(np.mean(list(result.values()))) if mean else result

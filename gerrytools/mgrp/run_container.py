@@ -1,11 +1,19 @@
-import docker
+from __future__ import annotations
+
+import json
+import os
 import traceback
 from abc import ABC, abstractmethod
-from typing import Union, Optional, Type
+from collections.abc import Callable
 from types import TracebackType
-import json
+from typing import Optional, Type, Union
+
+import docker
+import docker.errors
 from gerrychain import Graph, Partition
-import os
+
+from gerrytools.mgrp.runners.forest import ForestRunInfo
+from gerrytools.mgrp.runners.recom import RecomRunInfo
 
 
 class RunnerConfig(ABC):
@@ -55,7 +63,7 @@ class RunContainer:
         self,
         configuration: RunnerConfig,
         docker_image_name="mgggdev/replicate:v0.2",
-        docker_client_args: dict = None,
+        docker_client_args: dict | None = None,
     ):
         """
         Sets up the replicator class
@@ -109,7 +117,7 @@ class RunContainer:
         try:
             print(f"Pulling Docker image {config_args['image']}")
             self.client.images.pull(config_args["image"])
-        except Exception as e:
+        except Exception:
             print(
                 f"Error comparing docker container {config_args['image']} against web version. "
                 f"Attempting to run using local image"
@@ -181,6 +189,7 @@ class RunContainer:
                 f"an implemented run method."
             )
 
+        assert self.container is not None, "Container not started. Use within a `with` block."
         cmd = self.config.run_command(*args, **kwargs)
         log_file = self.config.log_file(*args, **kwargs)
         exec_id = self.client.api.exec_create(
@@ -226,8 +235,8 @@ class RunContainer:
                 f"an implemented run method."
             )
 
+        assert self.container is not None, "Container not started. Use within a `with` block."
         cmd = self.config.run_command(*args, **kwargs)
-        log_file = self.config.log_file(*args, **kwargs)
         exec_id = self.client.api.exec_create(
             self.container.id,
             cmd=cmd,
@@ -297,16 +306,16 @@ class RunContainer:
         # This is a bit janky, but we want the canonical output
         # to be the default for the run_info
         if hasattr(run_info, "writer"):
-            run_info.writer = "canonical"
+            run_info.writer = "canonical"  # type: ignore[attr-defined]
         else:
             run_info.standard_jsonl = True
             run_info.ben = False
 
         run_info.force_print = True
 
+        assert self.container is not None, "Container not started. Use within a `with` block."
         cmd = self.config.run_command(run_info)
 
-        log_file = self.config.log_file(run_info)
         exec_id = self.client.api.exec_create(
             self.container.id,
             cmd=cmd,
@@ -323,9 +332,7 @@ class RunContainer:
             demux=True,
         )
 
-        self.graph = Graph.from_json(
-            os.path.join(self.config.json_dir, self.config.json_name)
-        )
+        self.graph = Graph.from_json(os.path.join(self.config.json_dir, self.config.json_name))  # type: ignore[attr-defined]
 
         updater_values = {}
 
@@ -363,8 +370,8 @@ class RunContainer:
 
     def _process_output(
         self,
-        canon_json_line: str,
-        updater_dict: dict[str, callable],
+        canon_json_line: dict,
+        updater_dict: dict[str, Callable],
         updater_values: dict[str, float],
         error=None,
     ):
@@ -382,9 +389,7 @@ class RunContainer:
             Tuple[Dict, str]: Dictionary of the sample number and updater values and the
             error message (if any)
         """
-        partition = Partition(
-            self.graph, dict(enumerate(canon_json_line["assignment"]))
-        )
+        partition = Partition(self.graph, dict(enumerate(canon_json_line["assignment"])))
 
         for func_name, func in updater_dict.items():
             updater_values[func_name] = func(partition)

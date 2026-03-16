@@ -3,7 +3,7 @@ from gerrychain import Partition
 
 
 def dataframe(
-    P: Partition, index: str = "id", assignment: str = "DISTRICT", columns: list = None
+    P: Partition, index: str = "id", assignment: str = "DISTRICT", columns: list | None = None
 ) -> pd.DataFrame:
     """
     Converts a `Partition` into a `DataFrame`.
@@ -21,9 +21,7 @@ def dataframe(
         `DataFrame` with attached graph data.
     """
     # Create dataframe.
-    gdf = pd.DataFrame.from_records(
-        {index: v, **d} for v, d in P.graph.nodes(data=True)
-    )
+    gdf = pd.DataFrame.from_records({index: v, **d} for v, d in P.graph.nodes(data=True))
 
     # Assign vertices.
     assignedvertices = P.assignment.to_dict()

@@ -42,10 +42,10 @@ def unitmap(source, target) -> dict:
 
     # Reset the mapping's index, zip, and return.
     mapping = mapping.reset_index()
-    l, r = "l", "r"
-    mapping.columns = [l, r]
+    left, right = "l", "r"
+    mapping.columns = [left, right]
 
-    return dict(zip(mapping[l], mapping[r]))
+    return dict(zip(mapping[left], mapping[right]))
 
 
 def invert(unitmap: Dict[A, B]) -> Dict[B, List[A]]:

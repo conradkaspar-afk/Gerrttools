@@ -25,9 +25,7 @@ def dispersion_updater_closure(
     def updater(partition: gerrychain.Partition):
         units["partition"] = partition.assignment.to_series()
 
-        relabeling = minimize_dispersion(
-            units, enacted_col, "partition", pop_col, verbose=verbose
-        )
+        relabeling = minimize_dispersion(units, enacted_col, "partition", pop_col, verbose=verbose)
         units["partition"] = units["partition"].apply(lambda x: relabeling[x])
 
         return calculate_dispersion(units, enacted_col, "partition", pop_col)

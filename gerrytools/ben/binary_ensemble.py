@@ -1,10 +1,12 @@
-import docker
-from pathlib import Path
-from typing import Optional
-import os
-from .docker_manager import managed_docker_container
-import logging
 import json
+import logging
+import os
+from pathlib import Path
+from typing import Any, Optional
+
+import docker
+
+from .docker_manager import managed_docker_container
 
 logger = logging.getLogger("ben")
 
@@ -55,7 +57,7 @@ def ben(
 
     os.makedirs(output_parent_path, exist_ok=True)
 
-    config_args = {
+    config_args: dict[str, Any] = {
         "name": "ben_runner",
         "image": docker_image_name,
         "detach": True,
@@ -111,7 +113,7 @@ def ben(
         try:
             print(f"Pulling Docker image {config_args['image']}")
             client.images.pull(config_args["image"])
-        except Exception as e:
+        except Exception:
             print(
                 f"Error comparing docker container {config_args['image']} against web version. "
                 f"Attempting to run using local image"
@@ -132,9 +134,7 @@ def ben(
             container.id, cmd=cmd, tty=False, stdout=True, stderr=True, stdin=False
         )
 
-        output_generator = client.api.exec_start(
-            exec_id=exec_id, stream=True, detach=False
-        )
+        output_generator = client.api.exec_start(exec_id=exec_id, stream=True, detach=False)
 
         for output in output_generator:
             print(output.decode("utf-8"), end="")
@@ -174,7 +174,7 @@ def ben_replay(
     input_parent_path = Path(input_file_path).parent
     input_file_name = Path(input_file_path).name
 
-    config_args = {
+    config_args: dict[str, Any] = {
         "name": "ben_runner",
         "image": docker_image_name,
         "detach": True,
@@ -199,7 +199,7 @@ def ben_replay(
         try:
             print(f"Pulling Docker image {config_args['image']}")
             client.images.pull(config_args["image"])
-        except Exception as e:
+        except Exception:
             print(
                 f"Error comparing docker container {config_args['image']} against web version. "
                 f"Attempting to run using local image"
